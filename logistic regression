@@ -1,0 +1,82 @@
+import numpy as np
+import pandas as pd
+ 
+ 
+data = pd.read_csv("C:/Users/Kareem/Desktop/archive/breast-cancer.csv")
+
+data.drop(labels=["id"],axis=1,inplace=True)
+m=data.shape[0]
+
+b=np.ones((m,1))
+w=np.zeros((data.shape[1],1))
+full_data=data.drop(["diagnosis"],axis=1)
+final_data=np.c_[b,full_data.to_numpy()]
+
+print(full_data[:5])
+
+y = data["diagnosis"].map({'M': 1, 'B': 0}).to_numpy().reshape(-1, 1)
+x=final_data
+
+def datasplit(x,y,trainsize=0.8,shuffle=True):
+    m=x.shape[0]
+    if shuffle:
+        indices = np.random.permutation(m)
+        x = x[indices]
+        y = y[indices]
+   
+    x_train=x[:int(m*trainsize)]
+    y_train=y[:int(m*trainsize)]
+    x_test=x[int(m*trainsize):]
+    y_test=y[int(m*trainsize):]
+    mean = np.mean(x_train, axis=0)
+    std = np.std(x_train, axis=0)
+    x_train = (x_train - mean) / (std + 1e-8)
+    x_test = (x_test - mean) / (std + 1e-8)
+    return x_train,x_test,y_train,y_test
+def acc_calc(final_pred,y):
+    acc = np.mean(final_pred == y) * 100
+    return acc
+def classify(pred, threshold=0.5):
+    final_pred = np.where(pred >= threshold, 1, 0)
+    return final_pred
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+def prediction(w,x):
+
+    z=x@w
+    pred=sigmoid(z)
+
+    return pred
+def optimaiztion(pred,w,x,lr,y):
+    w_new=w+lr*np.matmul(x.T,y-pred)
+    return w_new
+def training(w,x,y,batch_size=32,epochs=200,lr=0.01):
+    m=x.shape[0]
+    for epoch in range(epochs):
+      for i in range(0,m,batch_size):
+        x_batch=x[i:i+batch_size]
+        y_batch=y[i:i+batch_size]
+        pred= prediction(w,x_batch)
+        final_pred=classify(pred)
+        acc=acc_calc(final_pred,y_batch)
+        w_new=optimaiztion(pred,w,x[i:i+batch_size],lr=lr,y=y_batch)
+        w=w_new
+      if epoch%10==0 or epoch==0:
+          print(f"acc: {acc:.2f}%")
+
+    return w
+def test(w,x_test,y_test):
+    pred=prediction(w,x_test)
+    final_prediction=classify(pred)
+    acc=acc_calc(final_prediction,y_test)
+    return acc
+def main():
+    x_train,x_test,y_train,y_test=datasplit(x,y)
+    w_final=training(w=w,x=x_train,y=y_train)
+    acc=test(w_final,x_test,y_test)
+    print(f"Test acc: {acc:.2f}%")
+
+main()
+
+%")
